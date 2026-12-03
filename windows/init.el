@@ -132,33 +132,6 @@
    :map emacs-lisp-mode-map
    ("C-M-i" . company-complete)))
 
-(use-package evil
-  :config
-  (setq-default evil-mode-line-format nil
-                evil-symbol-word-search t)
-
-  (evil-mode +1)
-  (evil-set-toggle-key "C-x C-z")
-  (evil-set-undo-system 'undo-redo)
-
-  (add-hook 'suspend-hook (lambda ()
-                            (when evil-mode
-                              (evil-force-normal-state))))
-
-  (evil-define-key 'normal 'global (kbd "M-.") #'xref-find-definitions)
-  (evil-define-key 'normal 'global (kbd "C-n") #'next-line)
-  (evil-define-key 'normal 'global (kbd "C-p") #'previous-line)
-  (evil-define-key 'normal 'global (kbd "C-n") #'next-line)
-  (evil-define-key 'normal 'global (kbd "C-p") #'previous-line)
-  (evil-define-key 'insert 'global (kbd "C-a") #'move-beginning-of-line)
-  (evil-define-key 'insert 'global (kbd "C-e") #'move-end-of-line)
-  (evil-define-key 'insert 'global (kbd "C-n") #'next-line)
-  (evil-define-key 'insert 'global (kbd "C-p") #'previous-line)
-  (evil-define-key 'insert 'global (kbd "C-y") #'editutil-yank)
-  (evil-define-key 'insert 'global (kbd "C-k") #'editutil-kill-line)
-
-  (evil-set-leader nil (kbd "SPC")))
-
 (defun my/c-mode-hook ()
   (c-set-style "k&r")
   (c-toggle-electric-state -1)
@@ -174,3 +147,74 @@
   (keymap-set c-mode-map "M-q" nil)
   (keymap-set c-mode-map "C-c o" #'ff-find-other-file)
   (keymap-set c++-mode-map "C-c o" #'ff-find-other-file))
+
+(defconst my/csharp--ident "[A-Za-z_][A-Za-z0-9_]*")
+
+(defconst my/csharp--mods
+  (concat "\\(?:\\(?:public\\|private\\|protected\\|internal\\|static\\|sealed\\|"
+          "abstract\\|partial\\|readonly\\|virtual\\|override\\|async\\|unsafe\\|"
+          "extern\\|new\\|file\\|required\\|const\\|volatile\\)[ \t]+\\)")
+  "modifiers")
+
+(defconst my/csharp--access
+  "\\(?:public\\|private\\|protected\\|internal\\)"
+  "access modifiers")
+
+(defconst my/csharp--type
+  (concat "[A-Za-z_][A-Za-z0-9_.]*"      ; 型名 / 名前空間付き
+          "\\(?:<[^()=;]+>\\)?"          ; ジェネリクス (ネスト可)
+          "[?]?"                         ; nullable
+          "\\(?:\\[[], ]*\\]\\)*")       ; 配列
+  "type")
+
+(defconst my/csharp-imenu-generic-expression
+  `(("Namespaces"
+     ,(concat "^[ \t]*namespace[ \t]+\\([A-Za-z_][A-Za-z0-9_.]*\\)") 1)
+
+    ("Classes"
+     ,(concat "^[ \t]*" my/csharp--mods "*"
+              "\\(?:class\\|record\\(?:[ \t]+class\\)?\\)[ \t]+\\("
+              my/csharp--ident "\\)") 1)
+
+    ("Structs"
+     ,(concat "^[ \t]*" my/csharp--mods "*"
+              "\\(?:record[ \t]+\\)?struct[ \t]+\\(" my/csharp--ident "\\)") 1)
+
+    ("Interfaces"
+     ,(concat "^[ \t]*" my/csharp--mods "*"
+              "interface[ \t]+\\(" my/csharp--ident "\\)") 1)
+
+    ("Enums"
+     ,(concat "^[ \t]*" my/csharp--mods "*"
+              "enum[ \t]+\\(" my/csharp--ident "\\)") 1)
+
+    ("Delegates"
+     ,(concat "^[ \t]*" my/csharp--mods "*"
+              "delegate[ \t]+" my/csharp--type "[ \t]+\\("
+              my/csharp--ident "\\)") 1)
+
+    ("Constructors"
+     ,(concat "^[ \t]*" my/csharp--mods "+"
+              "\\(" my/csharp--ident "\\)[ \t]*(") 1)
+
+    ("Methods"
+     ,(concat "^[ \t]*" my/csharp--mods "+"
+              my/csharp--type "[ \t]+\\(" my/csharp--ident "\\)"
+              "\\(?:<[^>()]*>\\)?[ \t]*(") 1)
+
+    ("Properties"
+     ,(concat "^[ \t]*" my/csharp--mods "+"
+              my/csharp--type "[ \t]+\\(" my/csharp--ident "\\)"
+              "[ \t]*\\(?:{\\|=>\\|$\\)") 1)
+
+    ("Fields"
+     ,(concat "^[ \t]*" my/csharp--mods "+"
+              my/csharp--type "[ \t]+\\(" my/csharp--ident "\\)"
+              "[ \t]*\\(?:;\\|=[^=>]\\)") 1)))
+
+(defun my/csharp-setup-imenu ()
+  (setq-local imenu-generic-expression my/csharp-imenu-generic-expression)
+  (setq-local imenu-case-fold-search nil)
+  (setq-local imenu-create-index-function #'imenu-default-create-index-function))
+
+(add-hook 'csharp-mode-hook #'my/csharp-setup-imenu)
