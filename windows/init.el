@@ -40,6 +40,8 @@
 
 (electric-pair-mode +1)
 
+(tab-bar-mode +1)
+
 (set-frame-font "HackGen Console 12" nil t)
 (set-fontset-font t 'emoji "Segoe UI Symbol" nil 'prepend)
 (set-fontset-font t 'symbol "Segoe UI Symbol" nil 'prepend)
