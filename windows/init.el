@@ -153,6 +153,11 @@
   (keymap-set c-mode-map "C-c o" #'ff-find-other-file)
   (keymap-set c++-mode-map "C-c o" #'ff-find-other-file))
 
+(use-package ghostel
+  :config
+  (setopt ghostel-shell "pwsh")
+  (keymap-set project-prefix-map "t" #'ghostel-project-new))
+
 (defconst my/csharp--ident "[A-Za-z_][A-Za-z0-9_]*")
 
 (defconst my/csharp--mods
